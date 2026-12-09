@@ -1,0 +1,195 @@
+---
+title: "STAT240 Final Project Report"
+output: html_document
+date: "2026-04-14"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE
+)
+
+library(tidyverse)
+library(readr)
+```
+
+# Group Members
+
+Jake Zhao
+
+Wendy Xu
+
+Yabo Zhou
+
+Jude Ng Cashin
+
+Pramit THANVI
+
+# Introduction
+
+College tuition is one of the main things students and families think about when choosing a school. In the United States, tuition can vary a lot, and one reason may be whether a school is public or private. In state versus out of state for mainly public institutions can also have great effects on this. Because of this, it is worth asking if there is a real difference in tuition between these two types of institutions.
+
+In this project, we study the following question:
+
+Is there a difference in tuition between public and private institutions in the United States, for both in-state and out-of-state students?
+
+Based on our analysis, private institutions tend to have higher tuition than public institutions for both in-state and out-of-state students.
+
+# Background
+
+## Data Sources
+
+The data used in this project come from the U.S. Department of Education’s College Scorecard dataset:
+
+https://collegescorecard.ed.gov/data/
+
+This data was taken from sample every year, with the most recent one conducted in 2023.
+
+This dataset includes information on colleges and universities across the United States, such as tuition, enrollment, financial aid and much more, however we will only be looking at tuition cost, and institution/student type for this project.
+
+Each row in the dataset represents one college or university.
+
+## Variables
+
+For this project, we focus on the following variables:
+
+*CONTROL: identifies whether a school is public or private
+
+- 1 = Public
+
+- 2 = Private nonprofit
+
+- 3 = Private for-profit
+
+*TUITIONFEE_IN: in-state tuition in dollars per year
+
+*TUITIONFEE_OUT: out-of-state tuition in dollars per year
+
+Since we want to compare public and private schools, we also create a new variable called type, which groups schools into the categories "Public" and "Private."
+
+# Data Preparation
+
+```{r}
+data <- read.csv("tuition_data.csv")
+```
+
+```{r}
+df <- data %>%
+  select(CONTROL, TUITIONFEE_IN, TUITIONFEE_OUT) %>%
+  filter(!is.na(TUITIONFEE_IN), !is.na(TUITIONFEE_OUT)) %>%
+  mutate(type = case_when(
+    CONTROL == 1 ~ "Public",
+    CONTROL == 2 ~ "Private",
+    CONTROL == 3 ~ "Private"
+  ))
+```
+
+To support our analysis, we also calculate sample means and run two-sample t-tests.
+```{r}
+in_test <- t.test(TUITIONFEE_IN ~ type, data = df)
+out_test <- t.test(TUITIONFEE_OUT ~ type, data = df)
+
+in_means <- tapply(df$TUITIONFEE_IN, df$type, mean)
+out_means <- tapply(df$TUITIONFEE_OUT, df$type, mean)
+```
+
+# Graph
+
+## In-state Tuition
+
+```{r}
+boxplot(TUITIONFEE_IN ~ type, data = df,
+        main = "In-state Tuition: Public vs Private",
+        xlab = "Institution Type",
+        ylab = "Tuition (USD)")
+```
+
+From this graph, we can see that private institutions generally have higher in-state tuition than public institutions. The tuition values for private schools are also more spread out.
+
+The average in-state tuition in our sample is `r round(in_means["Public"], 2)` dollars for public institutions and `r round(in_means["Private"], 2)` dollars for private institutions.
+
+# Out-of-state Tuition
+
+```{r}
+boxplot(TUITIONFEE_OUT ~ type, data = df,
+        main = "Out-of-state Tuition: Public vs Private",
+        xlab = "Institution Type",
+        ylab = "Tuition (USD)")
+```
+
+We see a similar pattern for out-of-state tuition. Private institutions again tend to have higher tuition overall.
+
+The average out-of-state tuition in our sample is `r round(out_means["Public"], 2)` dollars for public institutions and `r round(out_means["Private"], 2)` dollars for private institutions.
+
+# Statistical Analysis
+
+We use two-sample t-tests to compare the mean tuition of public and private institutions.
+
+## In-state Tuition
+Let
+
+- $\mu_{public,in}$ = the true mean in-state tuition for public institutions
+- $\mu_{private,in}$ = the true mean in-state tuition for private institutions
+
+We test the following hypotheses:
+$$
+H_0: \mu_{public,in} = \mu_{private,in}
+$$
+
+$$
+H_A: \mu_{public,in} \neq \mu_{private,in}
+$$
+We use a two-sample t-test because we are comparing the mean of a quantitative variable between two groups.
+
+```{r}
+in_test
+```
+The p-value for the in-state tuition comparison is `r signif(in_test$p.value, 3)`.
+
+A 95% confidence interval for the difference in mean in-state tuition (private minus public) is: 
+
+(`r round(in_test$conf.int[1], 2)`, `r round(in_test$conf.int[2], 2)`)
+
+## Out-of-state Tuition
+Let
+
+- $\mu_{public,out}$ = the true mean out-of-state tuition for public institutions
+- $\mu_{private,out}$ = the true mean out-of-state tuition for private institutions
+
+We test the following hypotheses:
+
+$$
+H_0: \mu_{public,out} = \mu_{private,out}
+$$
+
+$$
+H_A: \mu_{public,out} \neq \mu_{private,out}
+$$
+
+Again, we use a two-sample t-test because we are comparing the average out-of-state tuition between public and private schools.
+
+```{r}
+out_test
+```
+
+
+The p-value for the out-of-state tuition comparison is `r signif(out_test$p.value, 3)`.
+
+A 95% confidence interval for the difference in mean out-of-state tuition (private minus public) is:
+
+(`r round(out_test$conf.int[1], 2)`, `r round(out_test$conf.int[2], 2)`)
+
+# Discussion
+Overall, both the graphs and the t-tests show a clear difference in tuition between public and private institutions. In our sample, private institutions have higher average tuition for both in-state and out-of-state students.
+
+The confidence intervals for private minus public are above zero in both cases, which suggests that public schools tend to charge less on average. The very small p-values also provide strong evidence that the differences we see are not just due to random variation in the sample.
+
+This result also makes sense in practice. Public institutions often receive government support, while private institutions may depend more on tuition and private funding. Tuition for top out of state universities can be as expensive as private ones, but because they are all government funded, there are many public universities that offer much cheaper prices out of state than a similar ranking private counterpart. The boxplot also does a good job of showing that there are many public institutions that charge similar amounts to private school out of state.
+
+There are still some limitations in this analysis. First, tuition is not necessarily the same as what students actually pay, because scholarships and financial aid can reduce the final cost, most of these which are granted by private institutions. Second, we only compare schools by public or private status, and we do not include other factors such as region, school size, or selectivity.
+
+In future work, it would be helpful to look at net cost after financial aid, since that may better reflect students’ real experiences.
+
+
